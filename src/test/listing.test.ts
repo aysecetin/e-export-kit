@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@/data/catalog";
 import { SAMPLE_LISTINGS } from "@/data/listings";
+import { SAMPLE_LISTINGS_AR } from "@/data/listings-ar";
 import {
   checkListing,
   duplicateKeywords,
@@ -80,5 +81,19 @@ describe("prepared sample listings", () => {
       const failed = checkListing(SAMPLE_LISTINGS[p.id], p.primaryKeyword).filter((r) => !r.pass);
       expect(failed, `${p.id}: ${failed.map((f) => f.id).join(", ")}`).toEqual([]);
     }
+  });
+});
+
+describe("Arabic listings", () => {
+  it("every Arabic sample listing passes all rules with its Arabic main keyword", () => {
+    for (const p of CATALOG) {
+      const failed = checkListing(SAMPLE_LISTINGS_AR[p.id], p.primaryKeywordAr).filter((r) => !r.pass);
+      expect(failed, p.id).toEqual([]);
+    }
+  });
+
+  it("stuffing check treats منشفة and المنشفة as the same word", () => {
+    expect(repeatedTitleWords("منشفة حمام قطنية، المنشفة الفاخرة")).toEqual(["منشفة"]);
+    expect(repeatedTitleWords("منشفة حمام قطنية 550 غرام")).toEqual([]);
   });
 });

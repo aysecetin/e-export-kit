@@ -1,29 +1,31 @@
 # Alibaba Export Kit
 
-A small web demo of the daily work of an **e-export assistant on Alibaba.com**: write a listing, answer a buyer's RFQ with a correct Incoterm price and a PDF proforma invoice, report store KPIs, and pick a target market.
+A small web demo of the daily work of an **e-export assistant on Alibaba.com**: build showroom listings in English and Arabic, rank incoming RFQs and answer them from templates with a correct Incoterm price and a PDF proforma, report the month, and prepare a 48-hour export plan for a new manufacturer.
 
-AI drafts the text (listing copy, buyer replies, market notes). The **numbers come from plain, tested functions**, so prices and KPIs are never guessed by the model.
+AI drafts and personalises the text (listings, buyer replies, analyst notes). The **numbers come from plain, tested functions**, so prices, opportunity scores and KPIs are never guessed by the model.
 
-All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathrobe maker in Denizli. "Alibaba" is used only as the name of the platform.
+All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathrobe maker in Denizli. "Alibaba" is used only as the name of the platform. The design is original (white surfaces, one turquoise accent).
 
 ![Overview](docs/screenshots/home.png)
 
-## The four modules
+## The five modules
 
 | Module | What it does |
 |---|---|
-| **RFQ Responder + Proforma** | 3 sample buyer inquiries (German hotel supplier, Dubai wholesaler, US Amazon seller). Drafts a professional English reply; prices the order by Incoterm (EXW / FCA / FOB / CFR / CIF / DAP) with a who-pays table; builds a proforma invoice (parties, items, Incoterm + named place, payment terms, validity, packing, bank placeholder) and downloads it as **PDF**. |
-| **Listing Optimizer** | Turns a Turkish product brief into an Alibaba-ready English listing: title (≤ 128 chars, main keyword first), 10 keywords, feature bullets, short description. A live ✓/✗ checklist re-checks the rules while you edit. |
-| **Store Dashboard** | 12 weeks of store data: impressions, clicks, inquiries, orders, revenue, KWA ad spend. KPI tiles (CTR, inquiry rate, order rate, ROAS), weekly trend, per-product table, automatic comments on the strongest and weakest product, **Excel export** (.xlsx with live formulas). |
+| **RFQ Desk** | 5 sample inquiries (Saudi hotel pre-opening, German hotel supplier, Dubai wholesaler, US Amazon seller, a vague French boutique), **ranked by a 0–100 opportunity score** (quantity vs MOQ, market, buyer clarity, completeness, response time; the breakdown is shown in one line). **Reply template library**: first reply, sample offer, price negotiation, day-3 follow-up; `{buyer}`, `{product}`, `{moq}`, prices… fill in from the inquiry and the calculator; AI personalises the template for the buyer, in **English or Arabic (RTL)**. Incoterm price calculator (EXW / FCA / FOB / CFR / CIF / DAP) with a who-pays table, and a **PDF proforma invoice**. |
+| **Showroom & Listing** | Turns a Turkish product brief into an Alibaba listing in **English or Arabic**: title (≤ 128 chars, main keyword first), 10 keywords, feature bullets, short description. A live ✓/✗ checklist re-checks the rules while you edit (works for Arabic too). |
+| **Store Dashboard** | 12 weeks of store data: impressions, clicks, inquiries, orders, revenue, KWA ad spend. KPI tiles, weekly trend, per-product table, automatic comments, **Excel export** (.xlsx with live formulas) and a one-click **monthly report PDF** (KPIs, trend, strongest and weakest product, 3 recommendations for next month). |
 | **Market Snapshot** | Germany, USA, UAE and UK cards: demand note, typical buyer, suggested Incoterm and payment, what to watch out for. Clearly labelled as sample / estimated notes. "Which market for this product?" suggestion. |
+| **48h Export Plan** | A manufacturer form (product group, capacity, current export countries, certificates, goal) produces a one-page **export pre-analysis**: 3 target markets with reasons, the first 5 listings, an ad starting point and an 8-week roadmap, plus an AI analyst note. Downloadable as **PDF**. An automated version of a "free export plan in 48 hours" offer. |
 
-![RFQ Responder](docs/screenshots/rfq.png)
+![RFQ Desk](docs/screenshots/rfq.png)
 
 <details>
 <summary>More screenshots</summary>
 
-![Listing Optimizer](docs/screenshots/listing.png)
+![Showroom & Listing](docs/screenshots/listing.png)
 ![Store Dashboard](docs/screenshots/dashboard.png)
+![48h Export Plan](docs/screenshots/export-plan.png)
 ![Market Snapshot](docs/screenshots/markets.png)
 
 </details>
@@ -35,7 +37,7 @@ The badge in the top-right corner shows which mode is on.
 - **Demo mode (default).** No API key is needed. Every AI feature returns a prepared sample output, so the demo can be shown live at no cost. Sample replies still use the calculator's real numbers.
 - **Live mode.** If `ANTHROPIC_API_KEY` is set on the server, the app calls the Claude API (`claude-opus-5-5`) from a Next.js route handler (`src/app/api/ai/route.ts`). The key is read only on the server and never reaches the browser. Requests use the API's server-side refusal fallback (`fallbacks: "default"`). If a live call fails, the app falls back to the sample output and marks it, so a demo never breaks.
 
-Prices are always computed on the server by `calculateQuote()`; the model only receives the finished numbers and is told not to invent prices, certificates or test reports.
+Prices are always computed on the server by `calculateQuote()`; templates are filled from those numbers before the model sees them, and it is told to keep every number as written and not to invent prices, certificates or test reports. Arabic texts in this demo (templates, sample listings) should be checked by a native speaker before real use.
 
 ## How the price is built
 
@@ -84,13 +86,18 @@ npm run build
 
 ```
 src/
-  app/                 routes: /, /rfq, /listing, /dashboard, /markets, /api/ai
+  app/                 routes: /, /rfq, /listing, /dashboard, /markets, /export-plan, /api/ai
   components/          UI (Shell, module views, shared ui.tsx)
   data/                fictional catalog, RFQs, sample listings, store data, market notes
   lib/
     pricing.ts         Incoterm price build-up (pure)
-    listing.ts         listing rules (pure)
+    opportunity.ts     RFQ opportunity score 0–100 (pure)
+    templates.ts       reply template library, EN/AR, variable filling (pure)
+    listing.ts         listing rules, EN/AR (pure)
     metrics.ts         KPI maths (pure)
+    monthly-report.ts  monthly report + 3 recommendations (pure); report-pdf.ts renders it
+    export-plan.ts     48h export plan (pure); plan-pdf.ts renders it
+    pdf-font.ts        embeds Geist (OFL) so PDFs can show Turkish letters
     proforma.ts        proforma model; proforma-pdf.ts renders it with jsPDF
     excel.ts           SheetJS export with Excel formulas
     i18n.ts            typed TR/EN dictionary

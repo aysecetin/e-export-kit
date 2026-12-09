@@ -6,6 +6,8 @@ import { callAi } from "@/lib/ai/client";
 import { fmt } from "@/lib/i18n";
 import { TITLE_MAX, checkListing, listingToText, type ListingDraft } from "@/lib/listing";
 import { useStore, useT } from "@/lib/store";
+import { OUT_LANGS, type OutLang } from "@/lib/templates";
+import { Segmented } from "./rfq/ReplyDraft";
 import {
   Button,
   Card,
@@ -33,7 +35,10 @@ export function ListingView() {
   const setProduct = useStore((s) => s.setListingProduct);
   const briefOverride = useStore((s) => s.listingBrief[productId]);
   const setBrief = useStore((s) => s.setListingBrief);
-  const listing = useStore((s) => s.listings[productId]);
+  const outLang = useStore((s) => s.listingLang);
+  const setOutLang = useStore((s) => s.setListingLang);
+  const key = `${productId}:${outLang}`;
+  const listing = useStore((s) => s.listings[key]);
   const setListing = useStore((s) => s.setListing);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -41,26 +46,29 @@ export function ListingView() {
 
   const product = CATALOG.some((p) => p.id === productId) ? getProduct(productId) : CATALOG[0];
   const brief = briefOverride ?? productBriefTr(product);
-  const busy = loading === product.id;
-  const checks = listing ? checkListing(listing, product.primaryKeyword) : [];
+  const busy = loading === key;
+  const rtl = outLang === "ar";
+  const dirProps = { dir: rtl ? "rtl" : "ltr", lang: outLang } as const;
+  const checks = listing ? checkListing(listing, rtl ? product.primaryKeywordAr : product.primaryKeyword) : [];
   const passed = checks.filter((c) => c.pass).length;
 
   async function generate() {
     const id = product.id;
-    setLoading(id);
+    const k = `${id}:${outLang}`;
+    setLoading(k);
     setError(false);
     try {
-      const r = await callAi({ task: "listing", productId: id, brief }, (j) => j.listing as ListingDraft);
-      setListing(id, { ...r.data, source: r.source });
+      const r = await callAi({ task: "listing", productId: id, brief, outLang }, (j) => j.listing as ListingDraft);
+      setListing(k, { ...r.data, source: r.source });
       setFallback(r.fallback);
     } catch {
       setError(true);
     } finally {
-      setLoading((cur) => (cur === id ? null : cur));
+      setLoading((cur) => (cur === k ? null : cur));
     }
   }
 
-  const update = (patch: Partial<ListingDraft>) => listing && setListing(product.id, { ...listing, ...patch });
+  const update = (patch: Partial<ListingDraft>) => listing && setListing(key, { ...listing, ...patch });
   const lines = (s: string) => s.split("\n");
 
   return (
@@ -87,6 +95,14 @@ export function ListingView() {
               rows={11}
               className={cx(textareaClass, "font-mono text-[13px]")}
             />
+            <span className="-mb-1 text-[13px] font-medium text-muted">{t.common.outputLang}</span>
+            <Segmented
+              label={t.common.outputLang}
+              value={outLang}
+              options={OUT_LANGS}
+              onChange={setOutLang}
+              labelOf={(l: OutLang) => (l === "ar" ? t.common.outAr : t.common.outEn)}
+            />
             <Button variant="primary" onClick={generate} disabled={busy || !brief.trim()} className="self-start">
               {busy ? <Spinner /> : <Sparkle />}
               {busy ? t.common.generating : listing ? t.common.regenerate : t.common.generate}
@@ -104,7 +120,7 @@ export function ListingView() {
                 {listing && !busy && <SourceBadge source={listing.source} fallback={fallback} />}
               </span>
             }
-            actions={listing && <CopyButton text={listingToText(listing)} label={t.listing.copyAll} />}
+            actions={listing && <CopyButton text={listingToText(listing, outLang)} label={t.listing.copyAll} />}
           >
             {busy ? (
               <SkeletonLines lines={10} />
@@ -130,7 +146,7 @@ export function ListingView() {
                       {fmt(t.listing.chars, { n: listing.title.length })}
                     </span>
                   </div>
-                  <textarea id="listing-title" rows={2} value={listing.title} onChange={(e) => update({ title: e.target.value })} className={cx(textareaClass, "font-medium")} />
+                  <textarea id="listing-title" {...dirProps} rows={2} value={listing.title} onChange={(e) => update({ title: e.target.value })} className={cx(textareaClass, "font-medium")} />
                   <div className="h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
                     <div
                       className={cx("h-full rounded-full", listing.title.length > TITLE_MAX ? "bg-bad" : "bg-accent")}
@@ -140,14 +156,14 @@ export function ListingView() {
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label={t.listing.keywords} htmlFor="listing-keywords" hint={t.listing.keywordsHint}>
-                    <textarea id="listing-keywords" rows={10} value={listing.keywords.join("\n")} onChange={(e) => update({ keywords: lines(e.target.value) })} className={textareaClass} />
+                    <textarea id="listing-keywords" {...dirProps} rows={10} value={listing.keywords.join("\n")} onChange={(e) => update({ keywords: lines(e.target.value) })} className={textareaClass} />
                   </Field>
                   <Field label={t.listing.bullets} htmlFor="listing-bullets" hint={t.listing.bulletsHint}>
-                    <textarea id="listing-bullets" rows={10} value={listing.bullets.join("\n")} onChange={(e) => update({ bullets: lines(e.target.value) })} className={textareaClass} />
+                    <textarea id="listing-bullets" {...dirProps} rows={10} value={listing.bullets.join("\n")} onChange={(e) => update({ bullets: lines(e.target.value) })} className={textareaClass} />
                   </Field>
                 </div>
                 <Field label={t.listing.descriptionLabel} htmlFor="listing-desc">
-                  <textarea id="listing-desc" rows={3} value={listing.description} onChange={(e) => update({ description: e.target.value })} className={textareaClass} />
+                  <textarea id="listing-desc" {...dirProps} rows={3} value={listing.description} onChange={(e) => update({ description: e.target.value })} className={textareaClass} />
                 </Field>
               </div>
             )}

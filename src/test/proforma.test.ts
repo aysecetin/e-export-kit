@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getProduct } from "@/data/catalog";
 import { RFQS, defaultNamedPlace } from "@/data/rfqs";
-import { mockRfqReply } from "@/lib/ai/mocks";
-import { PAYMENT_EN } from "@/lib/payment";
+import { renderTemplate } from "@/lib/templates";
 import { calculateQuote, INCOTERMS } from "@/lib/pricing";
 import { addDays, buildProforma, rowsTotal, toPdfText } from "@/lib/proforma";
 
@@ -35,11 +34,11 @@ describe("proforma", () => {
     expect(toPdfText("Şal yaka, İzmir, Denizli · ğ ı")).toBe("Sal yaka, Izmir, Denizli - g i");
   });
 
-  it("demo reply quotes the calculator's price", () => {
+  it("first-reply template quotes the calculator's price", () => {
     const rfq = RFQS[0];
     const product = getProduct(rfq.productId);
     const quote = calculateQuote({ quantity: rfq.quantity, exwUnitPrice: product.exwUsd, incoterm: "CIF", ...rfq.logistics });
-    const text = mockRfqReply(rfq, product, quote, "Hamburg port", PAYMENT_EN.tt);
+    const text = renderTemplate("first-reply", { rfq, product, quote, namedPlace: "Hamburg port", payment: "tt", validityDays: 30, lang: "en" });
     expect(text).toContain(`$${quote.unitPrice.toFixed(2)}`);
     expect(text).toContain("CIF Hamburg port");
     expect(text).toContain("MOQ");

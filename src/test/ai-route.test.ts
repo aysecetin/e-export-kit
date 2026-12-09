@@ -33,6 +33,39 @@ describe("/api/ai without an API key (demo mode)", () => {
     expect(json.text).toContain("T/T 30% advance");
   });
 
+  it("fills the chosen template in Arabic and adds the buyer-specific line", async () => {
+    const res = await post({ task: "rfq-reply", rfqId: "de-hotel", namedPlace: "Hamburg port", payment: "tt", quote, templateId: "sample-offer", outLang: "ar", validityDays: 45 });
+    const json = await res.json();
+    expect(json.mode).toBe("demo");
+    expect(json.text).toContain("$8.38");
+    expect(json.text).toContain("45 يومًا");
+    expect(json.text).toMatch(/السيدة فوغل/);
+    expect(json.text).not.toMatch(/\{\w+\}/);
+  });
+
+  it("rejects an unknown template", async () => {
+    const res = await post({ task: "rfq-reply", rfqId: "de-hotel", namedPlace: "x", payment: "tt", quote, templateId: "nope" });
+    expect(res.status).toBe(400);
+  });
+
+  it("returns an Arabic sample listing that passes the checklist", async () => {
+    const res = await post({ task: "listing", productId: "shawl-robe", brief: "...", outLang: "ar" });
+    const json = await res.json();
+    expect(json.listing.title.startsWith(getProduct("shawl-robe").primaryKeywordAr)).toBe(true);
+    expect(checkListing(json.listing, getProduct("shawl-robe").primaryKeywordAr).every((r) => r.pass)).toBe(true);
+  });
+
+  it("returns a demo analyst note for the export plan", async () => {
+    const input = { company: "Test Tekstil", productGroup: "hotel-linen", capacity: 9000, currentCountries: [], certificates: [], goal: "hotel-projects" };
+    const res = await post({ task: "export-plan", lang: "tr", input });
+    const json = await res.json();
+    expect(json.mode).toBe("demo");
+    expect(json.text).toContain("Test Tekstil");
+    expect(json.text).toContain("örnek tahmin");
+    const bad = await post({ task: "export-plan", lang: "tr", input: { ...input, goal: "world-domination" } });
+    expect(bad.status).toBe(400);
+  });
+
   it("returns a sample listing that passes the checklist", async () => {
     const res = await post({ task: "listing", productId: "peshtemal", brief: "..." });
     const json = await res.json();

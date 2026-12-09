@@ -27,7 +27,17 @@ export interface RuleResult {
   pass: boolean;
 }
 
-const STOPWORDS = new Set(["and", "for", "with", "the", "of", "in", "to", "a", "an", "&", "x", "cm", "gsm"]);
+const STOPWORDS = new Set([
+  "and", "for", "with", "the", "of", "in", "to", "a", "an", "&", "x", "cm", "gsm",
+  // Arabic: and / with / from / in / on / for
+  "و", "مع", "من", "في", "على", "لل",
+]);
+
+/** Same word for the stuffing check: towel/towels, منشفة/المنشفة. */
+function stem(word: string): string {
+  if (/^\p{Script=Arabic}+$/u.test(word)) return word.length > 4 ? word.replace(/^ال/, "") : word;
+  return word.replace(/s$/, "");
+}
 
 export function normalize(s: string): string {
   return s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -62,8 +72,8 @@ export function duplicateKeywords(keywords: string[]): string[] {
 /** Content words that appear more than once in the title (keyword stuffing). */
 export function repeatedTitleWords(title: string): string[] {
   const counts = new Map<string, number>();
-  for (const raw of normalize(title).split(/[^a-z0-9%]+/)) {
-    const w = raw.replace(/s$/, ""); // towel / towels count as the same word
+  for (const raw of normalize(title).split(/[^\p{L}\p{N}%]+/u)) {
+    const w = stem(raw);
     if (w.length < 3 || STOPWORDS.has(w) || /^\d+$/.test(w)) continue;
     counts.set(w, (counts.get(w) ?? 0) + 1);
   }
@@ -92,11 +102,11 @@ export function checkListing(draft: ListingDraft, primaryKeyword?: string): Rule
   ];
 }
 
-export function listingToText(d: ListingDraft): string {
+export function listingToText(d: ListingDraft, lang: "en" | "ar" = "en"): string {
   return [
     d.title,
     "",
-    "Keywords: " + cleanList(d.keywords).join(", "),
+    (lang === "ar" ? "الكلمات المفتاحية: " : "Keywords: ") + cleanList(d.keywords).join(lang === "ar" ? "، " : ", "),
     "",
     ...cleanList(d.bullets).map((b) => `• ${b}`),
     "",

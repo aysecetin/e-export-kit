@@ -5,9 +5,10 @@ import { z } from "zod";
 import { getProduct, productBriefTr } from "@/data/catalog";
 import { MARKETS } from "@/data/markets";
 import { getRfq } from "@/data/rfqs";
-import { mockListing, mockMarketAdvice, mockRfqReply } from "@/lib/ai/mocks";
+import { mockListing, mockMarketAdvice } from "@/lib/ai/mocks";
 import { calculateQuote, INCOTERMS } from "@/lib/pricing";
-import { PAYMENT_EN } from "@/lib/payment";
+import { OUT_LANGS, TEMPLATE_IDS, personalize, renderTemplate } from "@/lib/templates";
+import { CERTS, GOALS, PRODUCT_GROUPS, buildExportPlan, planSummary } from "@/lib/export-plan";
 
 /**
  * One endpoint for the three AI tasks. The API key stays on the server.
@@ -37,11 +38,27 @@ const Body = z.discriminatedUnion("task", [
     namedPlace: z.string().max(120),
     payment: z.enum(["tt", "lc", "ta"]),
     quote: QuoteBody,
+    templateId: z.enum(TEMPLATE_IDS).default("first-reply"),
+    outLang: z.enum(OUT_LANGS).default("en"),
+    validityDays: z.number().int().min(1).max(365).default(30),
   }),
   z.object({
     task: z.literal("listing"),
     productId: z.string().max(40),
     brief: z.string().max(3000),
+    outLang: z.enum(OUT_LANGS).default("en"),
+  }),
+  z.object({
+    task: z.literal("export-plan"),
+    lang: z.enum(["en", "tr"]),
+    input: z.object({
+      company: z.string().max(80),
+      productGroup: z.enum(PRODUCT_GROUPS),
+      capacity: z.number().int().min(0).max(10_000_000),
+      currentCountries: z.array(z.string().max(4)).max(20),
+      certificates: z.array(z.enum(CERTS)).max(10),
+      goal: z.enum(GOALS),
+    }),
   }),
   z.object({
     task: z.literal("market"),
@@ -86,7 +103,7 @@ async function askText(system: string, user: string): Promise<string> {
   return text;
 }
 
-async function askListing(brief: string, primaryKeyword: string) {
+async function askListing(brief: string, primaryKeyword: string, lang: "en" | "ar") {
   const res = await getClient().beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
@@ -95,7 +112,9 @@ async function askListing(brief: string, primaryKeyword: string) {
     fallbacks: "default",
     system: [
       "You write Alibaba.com product listings for a Turkish B2B manufacturer.",
-      "Rules: English only. Title at most 128 characters and starts with the main keyword.",
+      lang === "ar"
+        ? "Rules: Modern Standard Arabic for Gulf buyers. Keep numbers, sizes, SKU and the words MOQ, EXW, pcs/sets in Latin script. Title at most 128 characters and starts with the main keyword."
+        : "Rules: English only. Title at most 128 characters and starts with the main keyword.",
       "No word repeated in the title. Exactly 10 unique keywords: the main keyword first, then long-tail buyer search terms.",
       "5 to 6 short feature bullets; one bullet must state the MOQ with its unit (pcs or sets) and the EXW price.",
       "Description: 2-3 plain sentences for B2B buyers. Use only facts from the brief; do not invent certificates.",
@@ -131,26 +150,30 @@ export async function POST(req: Request) {
       const rfq = getRfq(body.rfqId);
       const product = getProduct(rfq.productId);
       const quote = calculateQuote(body.quote);
-      const paymentText = PAYMENT_EN[body.payment];
-      const fallbackText = mockRfqReply(rfq, product, quote, body.namedPlace, paymentText);
+      const filled = renderTemplate(body.templateId, {
+        rfq,
+        product,
+        quote,
+        namedPlace: body.namedPlace,
+        payment: body.payment,
+        validityDays: body.validityDays,
+        lang: body.outLang,
+      });
+      const fallbackText = personalize(filled, rfq, body.outLang);
       if (!live) return Response.json({ mode: "demo", text: fallbackText });
       try {
         const text = await askText(
           [
             "You are an export sales assistant at Pamukkale Home Textiles, a towel and bathrobe maker in Denizli, Turkey.",
-            "Write a professional, warm English reply to a B2B buyer inquiry received on Alibaba.com. Plain text, no markdown.",
-            "Structure: subject line; thank the buyer; match their need to our product; price, MOQ, production lead time; offer samples; 2-4 numbered clarifying questions; next step (proforma) and offer validity; sign as Export Department.",
-            "Use exactly the numbers given in PRICING. Never invent prices, certificates or test reports. If the buyer asks for something not in the data, ask a clarifying question instead. Keep it under 230 words.",
+            "You get a buyer inquiry from Alibaba.com and a filled reply template. Personalise the template for this buyer.",
+            body.outLang === "ar"
+              ? "Write the reply in Modern Standard Arabic with a polite Gulf business tone. Keep product names, SKU, Incoterms and numbers in Latin script."
+              : "Write the reply in clear, warm business English.",
+            "Keep the template's structure and every number, price, Incoterm, named place, MOQ, lead time and validity exactly as written.",
+            "Add one or two sentences that answer the buyer's own words. Never invent prices, certificates or test reports.",
+            "Plain text, no markdown. Return only the final message.",
           ].join("\n"),
-          [
-            `BUYER: ${rfq.buyerContact}, ${rfq.buyerCompany}, ${rfq.countryEn} (${rfq.buyerType.en})`,
-            `SUBJECT: ${rfq.subject}`,
-            `MESSAGE:\n${rfq.message}`,
-            "",
-            `PRODUCT: ${product.nameEn} ${product.sku}; ${product.materialEn}; ${product.gsm} GSM; ${product.sizeCm} cm; MOQ ${product.moq} ${product.unitEn}; lead time ${product.leadTimeDays} days; ${product.unitsPerCarton} ${product.unitEn}/carton.`,
-            `PRICING: ${quote.quantity} ${product.unitEn}, ${quote.incoterm} ${body.namedPlace}, unit price USD ${quote.unitPrice.toFixed(2)}, total USD ${quote.total.toFixed(2)}.`,
-            `PAYMENT: ${paymentText}. Offer validity: 30 days.`,
-          ].join("\n"),
+          [`BUYER: ${rfq.buyerContact}, ${rfq.buyerCompany}, ${rfq.countryEn} (${rfq.buyerType.en})`, `MESSAGE:\n${rfq.message}`, "", `TEMPLATE:\n${filled}`].join("\n"),
         );
         return Response.json({ mode: "live", text });
       } catch (e) {
@@ -161,14 +184,46 @@ export async function POST(req: Request) {
 
     if (body.task === "listing") {
       const product = getProduct(body.productId);
-      const fallbackListing = mockListing(product.id);
+      const fallbackListing = mockListing(product.id, body.outLang);
       if (!live) return Response.json({ mode: "demo", listing: fallbackListing });
       try {
-        const listing = await askListing(body.brief.trim() || productBriefTr(product), product.primaryKeyword);
+        const listing = await askListing(
+          body.brief.trim() || productBriefTr(product),
+          body.outLang === "ar" ? product.primaryKeywordAr : product.primaryKeyword,
+          body.outLang,
+        );
         return Response.json({ mode: "live", listing });
       } catch (e) {
         console.error("listing live call failed", e);
         return Response.json({ mode: "demo", listing: fallbackListing, fallback: true });
+      }
+    }
+
+    if (body.task === "export-plan") {
+      const plan = buildExportPlan(body.input);
+      const fallbackText = planSummary(plan, body.lang);
+      if (!live) return Response.json({ mode: "demo", text: fallbackText });
+      try {
+        const L = body.lang;
+        const text = await askText(
+          [
+            "You are an e-export consultant who sets up Alibaba.com stores for Turkish manufacturers.",
+            `Write a short analyst note in ${L === "tr" ? "Turkish" : "English"}: 3-4 plain sentences, no markdown, under 90 words.`,
+            "Say which market to start with and why, which product should lead the store, and the biggest gap to close first.",
+            "Use only the facts given. Market weights are sample estimates, not statistics: do not invent figures. End with a short note that the market weights are sample estimates.",
+          ].join("\n"),
+          [
+            `COMPANY: ${plan.input.company}; product group: ${plan.input.productGroup}; capacity ${plan.input.capacity} pcs/month; certificates: ${plan.input.certificates.join(", ") || "none"}; goal: ${plan.input.goal}; already exporting to: ${plan.input.currentCountries.join(", ") || "none"}.`,
+            `TARGET MARKETS (ranked): ${plan.markets.map((m) => `${m.name.en} (${m.reasons.map((r) => r.en).join("; ")})`).join(" | ")}`,
+            `LEAD PRODUCTS: ${plan.listings.map((l) => getProduct(l.productId).nameEn).join(", ")}`,
+            `ADS: USD ${plan.ads.dailyUsd}/day, review after ${plan.ads.reviewAfterDays} days.`,
+            `GAPS: ${[plan.missingEuCert && "no OEKO-TEX for EU buyers", plan.needsArabic && "Arabic content needed for Gulf buyers"].filter(Boolean).join("; ") || "none flagged"}`,
+          ].join("\n"),
+        );
+        return Response.json({ mode: "live", text });
+      } catch (e) {
+        console.error("export-plan live call failed", e);
+        return Response.json({ mode: "demo", text: fallbackText, fallback: true });
       }
     }
 

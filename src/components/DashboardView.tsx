@@ -41,6 +41,8 @@ export function DashboardView() {
   const [metric, setMetric] = useState<CountKey>("inquiries");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState(false);
 
   const rows = STORE_METRICS;
   const totals = useMemo(() => sumRows(rows), [rows]);
@@ -67,16 +69,36 @@ export function DashboardView() {
     }
   }
 
+  async function exportReport() {
+    setReportBusy(true);
+    setReportError(false);
+    try {
+      const [{ buildMonthlyReport }, { downloadMonthlyReportPdf }] = await Promise.all([import("@/lib/monthly-report"), import("@/lib/report-pdf")]);
+      const report = buildMonthlyReport(rows);
+      await downloadMonthlyReportPdf(report, lang, `pamukkale-home-monthly-report-${report.to}-${lang}.pdf`);
+    } catch (e) {
+      console.error(e);
+      setReportError(true);
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   return (
     <>
       <PageHeader title={t.dashboard.title} intro={t.dashboard.intro}>
         <Badge>{t.dashboard.range} · {t.common.sampleData}</Badge>
-        <Button variant="primary" onClick={exportExcel} disabled={busy}>
+        <Button onClick={exportExcel} disabled={busy}>
           {busy ? <Spinner /> : <Download />}
           {t.dashboard.exportExcel}
         </Button>
+        <Button variant="primary" onClick={exportReport} disabled={reportBusy}>
+          {reportBusy ? <Spinner /> : <Download />}
+          {t.report.button}
+        </Button>
       </PageHeader>
       {error && <div className="mb-4"><ErrorNote>{t.dashboard.exportError}</ErrorNote></div>}
+      {reportError && <div className="mb-4"><ErrorNote>{t.report.error}</ErrorNote></div>}
 
       {/* KPI tiles */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

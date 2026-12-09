@@ -22,6 +22,8 @@ export interface Product {
   leadTimeDays: number;
   colorsTr: string;
   primaryKeyword: string;
+  /** Main keyword for Arabic listings. */
+  primaryKeywordAr: string;
 }
 
 export const COMPANY = {
@@ -54,6 +56,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 30,
     colorsTr: "Beyaz, krem, antrasit, adaçayı yeşili (Pantone ile özel renk)",
     primaryKeyword: "cotton bath towel",
+    primaryKeywordAr: "منشفة حمام قطنية",
   },
   {
     id: "peshtemal",
@@ -74,6 +77,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 25,
     colorsTr: "12 çizgili desen, özel renk mümkün",
     primaryKeyword: "turkish towel",
+    primaryKeywordAr: "منشفة تركية",
   },
   {
     id: "shawl-robe",
@@ -94,6 +98,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 35,
     colorsTr: "Beyaz, gri, lacivert; logo nakışı mümkün",
     primaryKeyword: "cotton bathrobe",
+    primaryKeywordAr: "روب حمام قطني",
   },
   {
     id: "hotel-set",
@@ -114,6 +119,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 30,
     colorsTr: "Beyaz (ağartılmış, endüstriyel yıkamaya uygun)",
     primaryKeyword: "hotel towel set",
+    primaryKeywordAr: "طقم مناشف فندقية",
   },
   {
     id: "waffle-robe",
@@ -134,6 +140,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 35,
     colorsTr: "Beyaz, bej, açık gri",
     primaryKeyword: "waffle bathrobe",
+    primaryKeywordAr: "روب وافل",
   },
   {
     id: "baby-hooded",
@@ -154,6 +161,7 @@ export const CATALOG: Product[] = [
     leadTimeDays: 30,
     colorsTr: "Beyaz, pudra, mint; kapüşona nakış mümkün",
     primaryKeyword: "hooded baby towel",
+    primaryKeywordAr: "منشفة أطفال بغطاء رأس",
   },
 ];
 
@@ -163,7 +171,7 @@ export function getProduct(id: string): Product {
   return p;
 }
 
-/** Turkish product brief, the way a factory would write it. Input for the Listing Optimizer. */
+/** Turkish product brief, the way a factory would write it. Input for Showroom & Listing. */
 export function productBriefTr(p: Product): string {
   return [
     `Ürün: ${p.nameTr}`,

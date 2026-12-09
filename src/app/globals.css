@@ -2,26 +2,24 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Palette: cotton off-white + travertine turquoise (Pamukkale). */
+/* Plain corporate palette: white surfaces, one accent (turquoise), status colors only for state. */
 :root {
-  --bg: #f6f5f1;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f0efe9;
-  --ink: #18202b;
+  --surface-2: #f4f6f7;
+  --ink: #111827;
   --muted: #5b6472;
-  --line: #e2e0d8;
+  --line: #e4e7eb;
   --accent: #0d7377;
   --accent-ink: #ffffff;
-  --accent-soft: #e0f0ef;
+  --accent-soft: #e6f2f2;
   --good: #1d7a46;
-  --good-soft: #e3f3e9;
+  --good-soft: #e5f4ea;
   --bad: #b4372c;
-  --bad-soft: #fbe9e6;
+  --bad-soft: #fbeae8;
   --warn: #9a6200;
-  --warn-soft: #fbf0d9;
+  --warn-soft: #fbf1dc;
   --chart-1: #0d7377;
-  --chart-2: #c26a2e;
-  --chart-3: #6b5bb5;
   color-scheme: light;
 }
 
@@ -42,8 +40,6 @@
   --warn: #e6b45a;
   --warn-soft: #33270f;
   --chart-1: #41b8b3;
-  --chart-2: #e3955c;
-  --chart-3: #a597ea;
   color-scheme: dark;
 }
 

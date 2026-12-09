@@ -13,6 +13,7 @@ const NAV = [
   { href: "/listing", key: "listing", icon: "M4 6h16M4 12h10M4 18h7M17 15l2 2 3-4" },
   { href: "/dashboard", key: "dashboard", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { href: "/markets", key: "markets", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" },
+  { href: "/export-plan", key: "plan", icon: "M9 4H5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-4M9 4a3 3 0 0 0 6 0M9 4a3 3 0 0 1 6 0M8 12h8M8 16h5" },
 ] as const;
 
 function NavIcon({ d }: { d: string }) {

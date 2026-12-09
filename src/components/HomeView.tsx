@@ -11,6 +11,7 @@ const MODULES = [
   { href: "/listing", nav: "listing", body: "m_listing", step: "02" },
   { href: "/dashboard", nav: "dashboard", body: "m_dashboard", step: "03" },
   { href: "/markets", nav: "markets", body: "m_markets", step: "04" },
+  { href: "/export-plan", nav: "plan", body: "m_plan", step: "05" },
 ] as const;
 
 export function HomeView() {
@@ -36,7 +37,7 @@ export function HomeView() {
             <Link
               key={m.href}
               href={m.href}
-              className="group relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-accent/50"
+              className="group relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-accent/50 sm:last:col-span-2"
             >
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-muted tabular">{m.step}</span>

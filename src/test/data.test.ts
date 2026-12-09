@@ -40,12 +40,12 @@ describe("sample catalog", () => {
     }
   });
 
-  it("every RFQ points to a real product and orders at least MOQ", () => {
-    expect(RFQS).toHaveLength(3);
+  it("every RFQ points to a real product; only the vague boutique request is below MOQ", () => {
+    expect(RFQS).toHaveLength(5);
     for (const r of RFQS) {
       const p = CATALOG.find((x) => x.id === r.productId);
       expect(p).toBeDefined();
-      expect(r.quantity).toBeGreaterThanOrEqual(p!.moq);
+      if (r.id !== "fr-boutique") expect(r.quantity).toBeGreaterThanOrEqual(p!.moq);
     }
   });
 });
