@@ -1,5 +1,7 @@
 # E-Export Kit
 
+<!-- Add the live link here after the Vercel deploy: **Live demo:** https://your-project.vercel.app -->
+
 A small web demo of the daily work of an **e-export assistant on Alibaba.com**: build showroom listings in English and Arabic, rank incoming RFQs and answer them from templates with a correct Incoterm price and a PDF proforma, report the month, and prepare a 48-hour export plan for a new manufacturer.
 
 AI drafts and personalises the text (listings, buyer replies, analyst notes). The **numbers come from plain, tested functions**, so prices, opportunity scores and KPIs are never guessed by the model.
@@ -7,6 +9,19 @@ AI drafts and personalises the text (listings, buyer replies, analyst notes). Th
 All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathrobe maker in Denizli. "Alibaba.com" is mentioned only as the name of the platform; this is an independent demo, not affiliated with or endorsed by Alibaba.com. The design is original (white surfaces, one turquoise accent).
 
 ![Overview](docs/screenshots/home.png)
+
+## Try it in 2 minutes
+
+No account and no API key needed.
+
+1. **RFQ Desk**: the inbox is sorted by opportunity score. Open the top inquiry (Saudi hotel, 98/100) and the vague French boutique at the bottom (29/100) to see why they differ.
+2. Change the Incoterm in the calculator: the price in the reply template follows. Then switch the reply to **Arabic** and press **Personalise with AI** (a personalised text is saved as written; *Back to template* re-links it to the calculator).
+3. Scroll to the proforma and **download the PDF**.
+4. **Showroom & Listing**: generate the Arabic listing, then break the title on purpose and watch the ✓/✗ checklist react.
+5. **Store Dashboard**: download the **Excel** file (the ratios are live formulas) and the **monthly report PDF**.
+6. **48h Export Plan**: change the product group or add a certificate, press *Update plan*, and watch the markets change.
+
+Use the **TR / EN** switch (top right) to flip the interface language.
 
 ## The five modules
 
@@ -29,6 +44,29 @@ All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathro
 ![Market Snapshot](docs/screenshots/markets.png)
 
 </details>
+
+## How the scores and recommendations work
+
+Nothing below is decided by the AI. It is plain code with unit tests.
+
+**Opportunity score (0–100)**, `src/lib/opportunity.ts`:
+
+| Part | Max | Rule |
+|---|---|---|
+| Quantity vs MOQ | 30 | Below MOQ: at most half the points. At MOQ: half. 8× MOQ or more: full. |
+| Market | 20 | Sample weight per country for a Denizli towel maker (e.g. Germany, UAE, Saudi Arabia 20). |
+| Buyer clarity | 15 | Company name, contact person, business type, website. |
+| Completeness | 20 | Quantity, specs, destination, Incoterm, timeline, payment terms given. |
+| Response time | 15 | 24 h or less: full. Fewer points the longer the inquiry waits. |
+
+Ties go to the inquiry that has waited longer. The demo uses a fixed "now", so the scores do not drift.
+
+**Monthly report**, `src/lib/monthly-report.ts`: the last 4 weeks against the 4 weeks before. All ratios are recomputed from summed counts, never averaged. The 3 recommendations come from the data:
+1. fix the weakest product at its weakest funnel step (CTR, inquiry rate or order rate, compared with the store average);
+2. move part of the ad budget from the lowest-ROAS product to the highest;
+3. react to the store-wide funnel rate that fell most, or grow the best category if none fell.
+
+**48h Export Plan**, `src/lib/export-plan.ts`: each candidate market is scored from product-group fit, certificates (e.g. OEKO-TEX for EU buyers), the stated goal and capacity. The 3 best markets the manufacturer is not already in are picked. The market weights are **sample estimates for practice, not statistics**, and every screen and PDF says so.
 
 ## AI: live vs demo mode
 
@@ -72,14 +110,16 @@ cp .env.example .env.local   # then put your key in ANTHROPIC_API_KEY
 Checks:
 
 ```bash
-npm test             # Vitest: pricing per Incoterm, listing rules, dashboard ratios, proforma, API demo mode
+npm test             # 122 Vitest tests
 npm run lint
 npm run build
 ```
 
+What the tests cover: the price for every Incoterm, the listing rules (English and Arabic), dashboard ratios and data consistency, the opportunity score, the reply templates (every inquiry × template × language fills completely), the monthly report, the export plan, the proforma and the API in demo mode.
+
 ## Deploy (Vercel)
 
-1. Push the repository to GitHub and import it in Vercel (framework: Next.js, no extra settings).
+1. In Vercel choose *Add New → Project* and import this repository (framework: Next.js, no extra settings).
 2. Optional: add `ANTHROPIC_API_KEY` under *Settings → Environment Variables* for live mode. Without it the deployed demo runs in demo mode.
 
 ## Project structure
@@ -110,9 +150,9 @@ Tech: Next.js (App Router), React, TypeScript, Tailwind CSS, Zustand, Recharts, 
 
 ## Why I built this (Neden yaptım)
 
-**TR.** Digiloop'taki E-ihracat Uzman Yardımcısı pozisyonunun günlük işini (listeleme, RFQ yanıtı, Incoterm'e göre fiyat, proforma, mağaza raporu) somut olarak anladığımı göstermek istedim. Yapay zekayı metin taslağı için, rakamları ise test edilmiş hesaplarla kullanmak bence bu işin doğru dengesi: alıcıya hızlı yanıt, ama yanlış fiyat yok.
+**TR.** Bir e-ihracat uzman yardımcısının günlük işini (vitrin listelemesi, RFQ önceliklendirme ve yanıt, Incoterm'e göre fiyat, proforma, aylık rapor, yeni üreticiye ihracat planı) yazılım olarak değil, iş olarak anladığımı göstermek istedim. Yapay zekayı metin taslağı ve kişiselleştirme için, rakamları ve puanları ise test edilmiş hesaplarla kullanmak bence bu işin doğru dengesi: alıcıya hızlı ve kişiye özel yanıt, ama yanlış fiyat yok. Arapça çıktı da Körfez alıcılarına ulaşırken en çok işe yarayan şeylerden biri olduğu için ekledim.
 
-**EN.** I wanted to show that I understand the day-to-day work of an e-export assistant (listings, RFQ replies, Incoterm pricing, proforma invoices, store reports), not only the software. AI writes the drafts; tested functions own the numbers. That keeps replies fast without risking a wrong price.
+**EN.** I wanted to show that I understand the day-to-day work of an e-export assistant (showroom listings, RFQ prioritisation and replies, Incoterm pricing, proforma invoices, monthly reports, export plans for new manufacturers), not only the software. AI writes and personalises the drafts; tested functions own the numbers and the scores. That keeps replies fast and personal without risking a wrong price. Arabic output is there because it matters most when reaching Gulf buyers.
 
 <!-- Add your own measured time here once you have timed it, e.g. "Manual quote + proforma: ~X min → with the kit: ~Y min". Use only a number you measured. -->
 
