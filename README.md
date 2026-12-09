@@ -1,10 +1,10 @@
-# Alibaba Export Kit
+# E-Export Kit
 
 A small web demo of the daily work of an **e-export assistant on Alibaba.com**: build showroom listings in English and Arabic, rank incoming RFQs and answer them from templates with a correct Incoterm price and a PDF proforma, report the month, and prepare a 48-hour export plan for a new manufacturer.
 
 AI drafts and personalises the text (listings, buyer replies, analyst notes). The **numbers come from plain, tested functions**, so prices, opportunity scores and KPIs are never guessed by the model.
 
-All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathrobe maker in Denizli. "Alibaba" is used only as the name of the platform. The design is original (white surfaces, one turquoise accent).
+All data is fictional: *Pamukkale Home Textiles* is an invented towel and bathrobe maker in Denizli. "Alibaba.com" is mentioned only as the name of the platform; this is an independent demo, not affiliated with or endorsed by Alibaba.com. The design is original (white surfaces, one turquoise accent).
 
 ![Overview](docs/screenshots/home.png)
 

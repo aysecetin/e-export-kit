@@ -47,7 +47,7 @@ export function buildWorkbookData(rows: MetricRow[]) {
   for (const r of rows) raw.push([r.week, r.weekStart, nameOf(r.productId), r.impressions, r.clicks, r.inquiries, r.orders, r.revenue, r.adSpend]);
 
   const notes: Cell[][] = [
-    ["Alibaba Export Kit · Store report"],
+    ["E-Export Kit · Store report"],
     ["Fictional sample data for a demo. Not real store figures."],
     ["CTR = clicks / impressions · Inquiry rate = inquiries / clicks · Order rate = orders / inquiries · ROAS = revenue / KWA spend"],
   ];

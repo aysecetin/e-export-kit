@@ -6,8 +6,8 @@
 
 const en = {
   app: {
-    name: "Alibaba Export Kit",
-    tagline: "B2B export workflow demo",
+    name: "E-Export Kit",
+    tagline: "B2B e-export demo for Alibaba.com sellers",
     company: "Pamukkale Home Textiles",
     companyNote: "Fictional sample manufacturer · Denizli",
     skip: "Skip to content",
@@ -238,7 +238,7 @@ const en = {
     rec_metricDrop_inquiryRate: "Store inquiry rate fell {change} vs the previous 4 weeks. Check that price, MOQ and sample terms are visible on the top listings.",
     rec_metricDrop_orderRate: "Store order rate fell {change} vs the previous 4 weeks. Follow up open inquiries on day 3 with the follow-up template.",
     rec_growBest: "Funnel rates held or improved. Add two new listings in the same category as {product}.",
-    footer: "Fictional sample data · Prepared with Alibaba Export Kit",
+    footer: "Fictional sample data · Prepared with E-Export Kit",
   },
   plan: {
     title: "48h Export Plan",
@@ -276,7 +276,7 @@ const en = {
     pdfError: "The PDF could not be created. Try again.",
     pdfTitle: "Export Pre-Analysis",
     pdfFor: "Prepared for {company} · {date}",
-    pdfFooter: "Sample / estimated market weights, not statistics · Prepared with Alibaba Export Kit",
+    pdfFooter: "Sample / estimated market weights, not statistics · Prepared with E-Export Kit",
     sample: "Sample estimates",
   },
   markets: {
@@ -300,8 +300,8 @@ type DeepString<T> = { [K in keyof T]: T[K] extends string ? string : DeepString
 
 const tr: DeepString<Dict> = {
   app: {
-    name: "Alibaba Export Kit",
-    tagline: "B2B e-ihracat iş akışı demosu",
+    name: "E-Export Kit",
+    tagline: "Alibaba.com satıcıları için B2B e-ihracat demosu",
     company: "Pamukkale Home Textiles",
     companyNote: "Kurgusal örnek üretici · Denizli",
     skip: "İçeriğe geç",
@@ -532,7 +532,7 @@ const tr: DeepString<Dict> = {
     rec_metricDrop_inquiryRate: "Mağaza inquiry oranı önceki 4 haftaya göre {change} düştü. Öne çıkan listelemelerde fiyat, MOQ ve numune şartlarının göründüğünü kontrol et.",
     rec_metricDrop_orderRate: "Mağaza sipariş oranı önceki 4 haftaya göre {change} düştü. Açık inquiry'leri 3. gün takip şablonuyla yokla.",
     rec_growBest: "Dönüşüm oranları korundu ya da arttı. {product} ile aynı kategoride iki yeni listeleme ekle.",
-    footer: "Kurgusal örnek veriler · Alibaba Export Kit ile hazırlandı",
+    footer: "Kurgusal örnek veriler · E-Export Kit ile hazırlandı",
   },
   plan: {
     title: "48 Saatte İhracat Planı",
@@ -570,7 +570,7 @@ const tr: DeepString<Dict> = {
     pdfError: "PDF oluşturulamadı. Tekrar dene.",
     pdfTitle: "İhracat Ön Analizi",
     pdfFor: "{company} için hazırlandı · {date}",
-    pdfFooter: "Pazar ağırlıkları örnek / tahminidir, istatistik değildir · Alibaba Export Kit ile hazırlandı",
+    pdfFooter: "Pazar ağırlıkları örnek / tahminidir, istatistik değildir · E-Export Kit ile hazırlandı",
     sample: "Örnek tahminler",
   },
   markets: {

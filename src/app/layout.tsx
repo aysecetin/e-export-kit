@@ -7,9 +7,9 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "lat
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Alibaba Export Kit",
+  title: "E-Export Kit",
   description:
-    "B2B e-export workflow demo: listing optimizer, RFQ reply with Incoterm pricing and PDF proforma, store KPIs, market snapshot. Fictional sample data.",
+    "B2B e-export workflow demo for Alibaba.com sellers: RFQ desk with Incoterm pricing and PDF proforma, EN/AR listings, store KPIs and monthly report, 48h export plan. Fictional sample data.",
 };
 
 export const viewport: Viewport = {
