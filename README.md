@@ -1,6 +1,6 @@
 # E-Export Kit
 
-<!-- Add the live link here after the Vercel deploy: **Live demo:** https://your-project.vercel.app -->
+**Live demo:** https://e-export-kit.vercel.app
 
 A small web demo of the daily work of an **e-export assistant on Alibaba.com**: build showroom listings in English and Arabic, rank incoming RFQs and answer them from templates with a correct Incoterm price and a PDF proforma, report the month, and prepare a 48-hour export plan for a new manufacturer.
 
